@@ -1,0 +1,415 @@
+##############################################################################
+SCARS OF EVASION - a Nemesis Engine for measuring what it costs to be unpredictable
+##############################################################################
+mode: thorough   master seed: 20260927   R version 4.6.0 (2026-04-24 ucrt)   started: 2026-10-12 13:59:50
+
+RESEARCH QUESTION
+------------------------------------------------------------------------------
+  When a bit sequence is constructed to be unpredictable to a specific
+  population of learning machines, what structure does the act of evasion
+  impose on it, who can detect that structure, and how much can an evader
+  actually take from its targets?
+
+CENTRAL IDEA
+------------------------------------------------------------------------------
+  Instead of treating randomness as a property a sequence either has or
+  lacks and checking it with a fixed test battery, this program BUILDS
+  sequences that are provably unpredictable to a chosen crowd of predictors
+  (their nemesis), with a tunable 'evasion temperature', and then measures
+  - with independent observers, an optimal detector and the crowd's own
+  Kelly wealth - the scars that evasion leaves and the price it extracts.
+  'How random is it?' becomes 'what did hiding cost, and who can tell?', a
+  question a fixed battery cannot ask.
+
+HYPOTHESES (each is tested and can fail)
+------------------------------------------------------------------------------
+  H1 Scars exist: the hard nemesis of the 9-member crowd is flagged by the
+  untargeted observer panel (family-wise 5%) in >= 80% of seeds.
+  H2 Scars are two-faced: the nemesis is at once TOO EVEN (window sums
+  fluctuate less than chance, z < -3) and TOO STRUCTURED (k-gram counts or
+  an outside learner, z > +3).
+  H3 Blind spots are not one-dimensional: among self-calibrating learners,
+  'who can read whose nemesis' carries more cyclic (curl) flow than a
+  single ranking plus noise explains (p < 0.05).
+  H4 Small-tilt law (a check of the theory): at the stealth point d' = 1
+  the contradiction loss equals (d'/2)*sqrt(S)/ln2 (log-log slope in [0.8,
+  1.2], R^2 >= 0.9).
+  H5 Accountability shield: even the hard nemesis cannot drain the
+  track-record-weighted crowd beyond the Bayesian regret scale (0.5*log2 n
+  + log2 9 + 1 bits), while it drains an equal-weight committee of the SAME
+  members beyond it (bootstrap P >= 0.95).
+  H6 Humility dividend: learning targets win back a positive share of the
+  contradiction loss, because being contradicted makes them less confident;
+  a fixed heuristic wins back ~0.
+  H7 Tempering beats dilution: at equal optimal-detector separation,
+  tilting in proportion to the target's confidence imposes more
+  contradiction than a hard nemesis diluted with coin flips
+  (Cauchy-Schwarz).
+  H8 Scar migration: the k-gram order at which over-structure begins moves
+  outward as the crowd's memory deepens (Spearman rho > 0).
+
+DESIGN AT A GLANCE
+------------------------------------------------------------------------------
+  crowd: KT0, KT1, KT2, KT3, EMA, ALT, STREAK, MATCH, PERIOD (uniform prior)
+  main length n = 4096 bits after a 32-bit fair-coin warm-up; horizons 256/512/1024/2048/4096/8192
+  replicates: core 30, law 16, tournament 20, migration 15, ablations 15; bootstrap 4000
+  evasion temperatures beta: 0, 1/64, 1/32, 1/16, 1/8, 1/4, 1/2, 1, 2, 4, 8, 16, Inf
+  Hypotheses were sharpened on pilot runs that used other seeds; every
+  number below is recomputed from scratch on the master seed.
+
+==============================================================================
+E0. Calibrating the independent observer panel
+==============================================================================
+  [E0 null calibration finished in 28.3 s]
+  observers in the panel: 35  (k-gram balance, window fluctuation, autocorrelation, runs, compression, outside learners)
+  empirical null: 1200 fair-coin sequences for standardization, 1000 to set the family-wise threshold, 1000 fresh ones to check it
+  detection rule: max |z| over the panel > 3.26  (95th percentile under the null)
+  false-positive check on fresh fair coins: 4.6%  (95% CI 3.5-6.1%; target 5%)
+
+==============================================================================
+CORE RUNS. Tempering the Bayesian crowd (A1) and diluting its hard nemesis
+==============================================================================
+  [A1 tempering batch finished in 95.3 s]
+  [A1 dilution batch finished in 28.1 s]
+
+==============================================================================
+E0 (continued). Sanity checks of the machinery
+==============================================================================
+  [E0 checks finished in 15.1 s]
+  (a) martingale sanity - Kelly gain on fair coins, bits per bit (none may be reliably > 0):
+      KT0 -0.0005 KT1 -0.0010 KT2 -0.0020 KT3 -0.0040 EMA -0.0195 ALT
+      -0.0662 STREAK -0.0307 MATCH -0.0038 PERIOD -0.0244
+      -> OK: no member profits from pure noise
+  (b) hard-nemesis invariant - largest one-step gain of the crowd: -1.55e-10  -> OK (never positive)
+  (c) determinism - same stream gives the same sequence: OK
+  (d) optimal-detector approximation (500 exact likelihood-ratio tests per arm, n = 1024):
+      predicted d' = 1.50  empirical d' = 1.56   predicted power = 0.44  empirical power = 0.46
+
+==============================================================================
+E1. Anatomy of a nemesis (baselines and controls)
+==============================================================================
+  [E1 finished in 2.0 s]
+  condition                ones alternation  mean run   alpha (+-sd)   flagged
+  fair coin               0.497       0.503     1.989    1.00 (0.06)        3%
+  hard nemesis            0.500       0.502     1.991    0.02 (0.03)      100%
+  shuffled nemesis        0.500       0.497     2.011    0.99 (0.06)        7%
+  block-shuffled (16)     0.500       0.502     1.990    0.61 (0.07)      100%
+  Markov-3 surrogate      0.500       0.500     2.001    0.95 (0.05)      100%
+  (alpha = fluctuation exponent: about 1 for a fair coin, about 0 when partial sums never drift)
+
+  The crowd's own verdict (Kelly gain, bits per bit, full run):
+    on the nemesis: KT0 -0.0006 KT1 -0.0012 KT2 -0.0016 KT3 -0.0015 EMA
+    -0.0462 ALT -0.0666 STREAK -0.0304 MATCH -0.0019 PERIOD -0.0017
+    on fair coins : KT0 -0.0005 KT1 -0.0010 KT2 -0.0020 KT3 -0.0040 EMA
+    -0.0195 ALT -0.0662 STREAK -0.0307 MATCH -0.0038 PERIOD -0.0244
+  A 'mirror' observer that knows the crowd and the rule predicts 100.0% of nemesis bits exactly (ties are the only randomness left).
+  Most-trusted member at the end (seeds): nemesis -> KT0 30; fair coin -> KT0 30
+  mean final posterior weight on the nemesis: KT0 0.98  KT1 0.02  KT2 0.00  KT3 0.00  EMA 0.00  ALT 0.00  STREAK 0.00  MATCH 0.00  PERIOD 0.00
+
+  Strongest scars of the hard nemesis (mean z; consistency = share of seeds with |z| > 3, same sign):
+    10-gram balance        k-gram balance       z =     +75.0   consistency 100%
+    9-gram balance         k-gram balance       z =     +72.3   consistency 100%
+    outsider KT5 gain      outside learners     z =     +71.1   consistency 100%
+    8-gram balance         k-gram balance       z =     +67.4   consistency 100%
+    7-gram balance         k-gram balance       z =     +59.4   consistency 100%
+    outsider KT8 gain      outside learners     z =     +46.4   consistency 100%
+    6-gram balance         k-gram balance       z =     +46.1   consistency 100%
+    window sum L=16        window fluctuation   z =     -25.7   consistency 100%
+    window sum L=32        window fluctuation   z =     -25.2   consistency 100%
+    5-gram balance         k-gram balance       z =     +24.3   consistency 100%
+  two-faced test: most negative window-sum z = -25.7; most positive k-gram/outsider z = 75.0  -> two-faced: YES
+  over-structured k-gram orders: {5,6,7,8,9,10}
+  eventually periodic nemeses: 0 of 30
+
+==============================================================================
+E2. The blind-spot tournament (nemesis of each member, read by all)
+==============================================================================
+  [E2 finished in 30.0 s]
+  Kelly gain (bits/bit) of each SEEKER (rows) on the hard nemesis OF each member (columns):
+               KT0    KT1    KT2    KT3    EMA    ALT STREAK  MATCH PERIOD
+  KT0       -0.001 -0.001 -0.001 -0.001 -0.001  0.972 -0.001  0.002 -0.001
+  KT1        0.186 -0.002 -0.002 -0.002  0.967  0.984  0.973  0.005 -0.002
+  KT2        0.290  0.183 -0.004 -0.004  0.980  0.989  0.982  0.010  0.001
+  KT3        0.329  0.234  0.084 -0.009  0.988  0.993  0.989  0.019  0.030
+  EMA       -0.052 -0.049 -0.044 -0.037 -0.054  0.764 -0.054 -0.011 -0.025
+  ALT        0.155 -0.068 -0.068 -0.068  0.378 -0.515  0.379 -0.080 -0.068
+  STREAK    -0.176 -0.029 -0.029 -0.030 -0.322  0.263 -0.322 -0.022 -0.030
+  MATCH      0.174  0.138  0.097  0.037  0.980  0.982  0.981 -0.008  0.362
+  PERIOD     0.177  0.171  0.017  0.000  0.979  0.980  0.980 -0.017 -0.162
+  (diagonal = each member on its own nemesis)
+  outsider KT5 on each nemesis: KT0 +0.407 KT1 +0.281 KT2 +0.169 KT3 +0.060
+  EMA +0.995 ALT +0.997 STREAK +0.996 MATCH +0.066 PERIOD +0.218
+  panel flags each single-target nemesis in: KT0 100% KT1 100% KT2 100% KT3
+  100% EMA 100% ALT 100% STREAK 100% MATCH 100% PERIOD 100%
+
+  All 9 members:
+    Hodge potential ('predictive depth'): MATCH +0.427 KT3 +0.419 KT2
+    +0.375 PERIOD +0.336 KT1 +0.281 KT0 -0.013 EMA -0.495 STREAK -0.622
+    ALT -0.707
+    cyclic share of flow = 0.052  vs. hierarchy+noise null mean 0.0003  (p = <0.001)
+
+  Self-calibrating learners only:
+    Hodge potential ('predictive depth'): MATCH +0.131 KT3 +0.111 KT2
+    +0.047 PERIOD -0.007 KT1 -0.090 KT0 -0.193
+    cyclic share of flow = 0.211  vs. hierarchy+noise null mean 0.0099  (p = <0.001)
+    triangle {KT0, KT1, PERIOD} (transitive)      circulation 0.1817  z =  65.8  [cardinal inconsistency]
+    triangle {KT0, KT2, MATCH} (transitive)       circulation 0.2070  z =  51.5  [cardinal inconsistency]
+    triangle {KT0, KT2, PERIOD} (transitive)      circulation 0.1290  z =  40.8  [cardinal inconsistency]
+  split-half replication of learner cyclicity: p = <0.001 and 0.002
+
+==============================================================================
+E3. The evasion-detectability frontier (tempering vs dilution)
+==============================================================================
+  [E3 finished in 5.5 s]
+  strategy     level    net (bits)    contra  humility       d'  flagged
+  tempering        0    0.00+-0.00       0.00      0.00     0.00       3%
+  tempering     1/64    0.15+-0.07       0.21      0.06     0.05       3%
+  tempering     1/32    0.12+-0.14       0.41      0.29     0.09       3%
+  tempering     1/16    0.36+-0.13       0.80      0.44     0.19       3%
+  tempering      1/8    0.25+-0.24       1.41      1.16     0.35       3%
+  tempering      1/4    0.84+-0.37       2.55      1.71     0.66       3%
+  tempering      1/2    0.74+-0.47       3.76      3.02     1.14       3%
+  tempering        1    0.43+-0.45       4.80      4.37     1.82       3%
+  tempering        2    0.46+-0.49       5.77      5.31     2.81       7%
+  tempering        4    1.32+-0.55       7.14      5.83     4.38       7%
+  tempering        8    1.29+-0.51       7.50      6.22     6.20      10%
+  tempering       16    1.58+-0.51       7.99      6.41     8.74      33%
+  tempering      Inf    1.55+-0.57       8.15      6.60    75.35     100%
+  dilution    0.0025    0.15+-0.15       0.78      0.63     0.32       3%
+  dilution     0.005    0.60+-0.28       1.47      0.87     0.64       3%
+  dilution      0.01    0.82+-0.29       2.49      1.66     1.28       3%
+  dilution      0.02    1.21+-0.40       3.91      2.70     2.56       3%
+  dilution      0.05    0.96+-0.39       5.52      4.56     6.41      60%
+  dilution       0.1    0.98+-0.54       6.62      5.64    12.84     100%
+  dilution       0.2    1.45+-0.57       7.65      6.20    25.96     100%
+  dilution      0.35    1.55+-0.54       8.03      6.48    47.07     100%
+  STEALTH WINDOW: 7.50 bits of contradiction (net 1.29 +- 0.51) at beta = 8 while the generic panel flags 10%; the optimal detector is already at d' = 6.20
+  Betrayal order (first temperature at which each observer reaches |z| > 3; Inf = only the hard nemesis):
+    10-gram balance          beta = Inf   z =   +75.0
+    9-gram balance           beta = Inf   z =   +72.3
+    outsider KT5 gain        beta = Inf   z =   +71.1
+    8-gram balance           beta = Inf   z =   +67.4
+    7-gram balance           beta = Inf   z =   +59.4
+    outsider KT8 gain        beta = Inf   z =   +46.4
+    6-gram balance           beta = Inf   z =   +46.1
+    window sum L=16          beta = Inf   z =   -25.7
+  observers betrayed by some tempered (finite-beta) sequence: 0; only by the hard nemesis: 24; never: 11 (of 35)
+  Tempering vs dilution at equal d' (paired bootstrap 95% CI); Cauchy-Schwarz factor A = 1.68:
+    d' = 0.5: contradiction ratio 1.67 [1.57, 1.77]   net difference (bits) 0.14 [-0.21, 0.47]
+    d' = 1.0: contradiction ratio 1.66 [1.56, 1.78]   net difference (bits) 0.02 [-0.52, 0.61]
+    d' = 2.0: contradiction ratio 1.50 [1.37, 1.64]   net difference (bits) -0.64 [-1.48, 0.16]
+
+==============================================================================
+E4. Scar migration across crowd memory depth
+==============================================================================
+  [E4 finished in 10.2 s]
+  K    onset k    peak z    min window z    alpha (sd)  flagged  periodic?
+  0          2     593.6           -46.4    0.01 (0.01)     100%  no
+  1          3   13137.9          -210.6   -0.55 (0.34)     100%  15/15 seeds, period 4 = a de Bruijn cycle
+  2          4    3435.4           -64.0    0.04 (0.01)     100%  no
+  3          5     855.8           -41.6    0.01 (0.02)     100%  no
+  4          5     198.3           -26.6    0.00 (0.01)     100%  no
+  5          5     151.4           -25.0    0.01 (0.01)     100%  no
+  6          5      53.8           -26.2    0.02 (0.01)     100%  no
+  Spearman rho(onset, K) = 0.91  bootstrap 95% CI [0.91, 0.91]  (identical in every resample: the onsets never change)
+
+==============================================================================
+E5. Accountability, humility and the stealth-capacity law
+==============================================================================
+  [E5 finished in 137.1 s]
+  (1) HARD DRAIN - bits the hard nemesis takes beyond what a fair coin costs (mean +- SE):
+                 n=256        n=512       n=1024       n=2048       n=4096       n=8192   exponent [95% CI]
+    A1       2.36+-0.31    2.08+-0.39    1.83+-0.49    1.64+-0.54    1.55+-0.57    1.56+-0.58   -0.13 [-0.48, 0.00]
+    A2       6.19+-0.14   10.19+-0.14   17.70+-0.16   32.42+-0.25   61.69+-0.31  119.18+-0.33   0.86 [0.85, 0.87]
+    A3       4.03+-0.64    3.83+-0.85    3.41+-1.02    3.18+-1.19    2.78+-1.32    2.52+-1.36   -0.14 [-0.87, 0.04]
+    A4     114.31+-0.00  228.63+-0.00  457.26+-0.00  914.52+-0.00 1829.04+-0.00 3658.08+-0.00   1.00 [1.00, 1.00]
+    ref           8.17         8.67         9.17         9.67        10.17        10.67   <- Bayesian regret scale 0.5*log2(n) + log2(9) + 1
+    A1: Bayesian crowd of the 9 members (track-record weighted)
+    A2: equal-weight committee of the same 9 members (no track record)
+    A3: a single calibrated learner (KT2)
+    A4: a single overconfident heuristic (gambler's fallacy, ALT)
+
+  (2) STEALTH CAPACITY at optimal-detector d' = 1 (bits):
+    A1  contradiction   2.30  2.65  2.98  3.26  3.42  3.57 | net   0.79  0.62  0.62  0.81  0.76  0.78 | S    10.2   13.5   17.1   20.4   22.5   24.5
+        contradiction exponent 0.13 [0.10, 0.15]   humility share 0.76 [0.59, 0.94]   S(n)/S(n/2) at the last doubling 1.09
+    A2  contradiction   1.37  1.65  2.02  2.50  3.19  4.18 | net   1.10  1.34  1.65  2.09  2.71  3.67 | S     3.6    5.3    7.8   12.1   19.6   33.6
+        contradiction exponent 0.32 [0.29, 0.35]   humility share 0.17 [0.14, 0.20]   S(n)/S(n/2) at the last doubling 1.72
+    A3  contradiction   3.40  3.97  4.50  4.99  5.48  5.90 | net   1.64  1.65  1.43  1.30  1.14  0.94 | S    22.3   30.3   39.0   47.9   57.7   67.0
+        contradiction exponent 0.16 [0.13, 0.19]   humility share 0.71 [0.55, 0.87]   S(n)/S(n/2) at the last doubling 1.16
+    A4  contradiction   7.14 10.10 14.29 20.21 28.58 40.42 | net   7.14 10.10 14.29 20.21 28.58 40.42 | S    98.1  196.2  392.4  784.8 1569.6 3139.3
+        contradiction exponent 0.50 [0.50, 0.50]   humility share 0.00 [0.00, 0.00]   S(n)/S(n/2) at the last doubling 2.00
+  (S(n)/S(n/2) = 2 means the target's confidence never fades, i.e. sqrt(n) stealth capacity;
+   a ratio drifting toward 1 means logarithmic growth, i.e. sqrt(log n) capacity.)
+  Small-tilt law, pooled: log-log slope 1.000, R^2 1.0000, measured/theory 0.9993 (range 0.997-1.000)
+  Accountability: hard drain at the largest n, committee A2 minus crowd A1 = 117.63 [116.35, 118.96] bits   bootstrap P(> 0) = 1.000
+  crowd within the regret scale at every n: yes;  committee beyond it at the largest n: yes
+
+==============================================================================
+E6. Ablations and perturbations of the hard nemesis
+==============================================================================
+  [E6 finished in 32.5 s]
+  variant                   flagged  profile cor  top-5 kept   two-faced   alpha
+  tie-break -> always 0        100%        1.000        100%         yes    0.03
+  complexity prior             100%        1.000        100%         yes    0.02
+  no warm-up prefix            100%        1.000        100%         yes    0.01
+  long warm-up (256)           100%        1.000        100%         yes    0.15
+  learners only (6)            100%        1.000        100%         yes    0.01
+  top-5 baseline scars: 10-gram balance; 9-gram balance; outsider KT5 gain; 8-gram balance; 7-gram balance
+  Perturbation - flip a random fraction of the hard nemesis' bits:
+    flip    0%: panel flags 100.0%   mean max|z|    75.0   crowd gain   -8.33 bits (best seed  -6.92)
+    flip    1%: panel flags 100.0%   mean max|z|    65.1   crowd gain   -1.26 bits (best seed  +9.23)
+    flip    2%: panel flags 100.0%   mean max|z|    59.6   crowd gain  +10.57 bits (best seed +40.37)
+    flip    5%: panel flags 100.0%   mean max|z|    43.2   crowd gain   +6.40 bits (best seed +25.94)
+    flip   10%: panel flags 100.0%   mean max|z|    24.7   crowd gain   -6.73 bits (best seed  +4.46)
+    flip   20%: panel flags 100.0%   mean max|z|     7.7   crowd gain   -7.88 bits (best seed  -4.22)
+    flip   30%: panel flags  53.3%   mean max|z|     3.4   crowd gain   -7.63 bits (best seed  -2.55)
+
+==============================================================================
+FIGURES
+==============================================================================
+  drew fig1_living_with_a_nemesis
+  drew fig2_scar_spectrogram
+  drew fig3_blind_spot_tournament
+  drew fig4_price_of_hiding
+  drew fig5_accountability_shield
+  drew fig6_scar_migration
+  saved all_figures.pdf
+
+==============================================================================
+RESULTS. Hypothesis verdicts
+==============================================================================
+  H1  SUPPORTED     Evasion leaves scars an untargeted panel detects
+        evidence: hard nemesis flagged in 100% of 30 seeds (95% CI
+        89-100%); fair coins 3%
+        robustness: STABLE across all 5 ablations
+  H2  SUPPORTED     Scars are two-faced: too even AND too structured
+        evidence: most negative window-sum z -25.7 (window sum L=16);
+        most positive k-gram/outsider z 75.0 (10-gram balance)
+        robustness: STABLE across all 5 ablations
+  H3  SUPPORTED     Blind spots are not one-dimensional
+        evidence: learners: curl share 0.211 vs null 0.0099 (p =
+        <0.001); 0 ordinal rock-paper-scissors triangle(s) with z >
+        3; all 9: 0.052 (p = <0.001)
+        robustness: STABLE: significant in both halves of the
+        replicates
+  H4  SUPPORTED     Small-tilt law (theory check): contradiction = (d'/2) sqrt(S)/ln2
+        evidence: pooled log-log slope 1.000, R^2 1.0000,
+        measured/theory 0.9993
+        robustness: STABLE across all 4 architectures
+  H5  SUPPORTED     Accountability shield: track record caps what a nemesis can take
+        evidence: hard drain at n=8192: crowd 1.6 +- 0.6 bits (regret
+        scale 10.7) vs committee 119.2 +- 0.3 bits growing as n^0.86;
+        P(committee > crowd) = 1.000
+        robustness: crowd within regret scale at every n: yes;
+        committee beyond it at the largest n: yes
+  H6  SUPPORTED     Humility dividend: learners win back part of the contradiction loss
+        evidence: share won back at d'=1: crowd 0.76 [0.59, 0.94];
+        KT2 0.71 [0.55, 0.87]; committee 0.17; fixed heuristic 0.000
+        robustness: bootstrap over replicates
+  H7  SUPPORTED     Tempering beats dilution (contradiction at equal d')
+        evidence: ratio at d'=1: 1.66 [1.56, 1.78] vs Cauchy-Schwarz
+        A = 1.68; net difference 0.02 [-0.52, 0.61] bits
+        robustness: STABLE at d' = 0.5, 1 and 2
+  H8  SUPPORTED     Scar migration: over-structure onset moves outward with memory
+        evidence: onset k for K = 0..6: 2 3 4 5 5 5 5; Spearman rho
+        0.91 [0.91, 0.91]
+        robustness: bootstrap over replicates
+
+==============================================================================
+INTERPRETATION. What the engine discovered (machine-generated)
+==============================================================================
+  1. The hard nemesis looks flawless to first-order eyes (share of ones
+  0.500, alternation 0.502, mean run 1.99; fair coin 0.497 / 0.503 / 1.99),
+  yet the untargeted panel flags 100% of seeds. Its partial sums never
+  drift: fluctuation exponent 0.02 versus 1.00 for fair coins.
+  2. Two-faced scar: the sequence is too EVEN where the crowd looks (window
+  sum L=16, z = -25.7) and too STRUCTURED where it does not (10-gram
+  balance, z = +75.0; over-structured k-gram orders {5,6,7,8,9,10}).
+  3. Controls locate the scar in ORDER, not in counts: shuffling the
+  nemesis drops detection to 7% (what remains is its exact 50/50 count);
+  keeping only 16-bit blocks leaves 100%; a Markov-3 copy (all statistics
+  up to 4-grams) is flagged in 100% - it keeps the 'too structured' face
+  but loses the 'too even' one (alpha 0.95 vs 0.02).
+  4. Unpredictability is relational: no crowd member can profit from its
+  nemesis, yet a mirror observer who knows the crowd predicts 100.0% of its
+  bits.
+  5. From the inside, the nemesis feels like noise: the crowd ends up
+  trusting KT0 in 30 of 30 seeds (mean weight 0.98), exactly as on fair
+  coins (KT0, weight 0.95), and its wealth ends close to the fair-coin
+  level (see E5). Only outside observers see the scars.
+  6. Human-randomness check: people asked to act randomly are often
+  reported to over-alternate. This nemesis does not (alternation -0.001 vs
+  fair coin), so evading THIS crowd does not by itself reproduce that bias;
+  testing the idea needs real human data.
+  7. No single observer reaches |z| > 3 for any tempered sequence; 24
+  observers react only to the hard nemesis.
+  8. Stealth window: an evader can impose 7.50 bits of contradiction while
+  the generic panel flags 10% of replicates - but the crowd wins most of it
+  back (net 1.29 +- 0.51 bits), and an optimal detector already sits at d'
+  = 6.20.
+  9. Tempering vs dilution at d' = 1: tempering imposes 1.66x the
+  contradiction of dilution (Cauchy-Schwarz predicts 1.68x). In net terms
+  (after the humility dividend) the two strategies are indistinguishable
+  (difference 0.02 [-0.52, 0.61] bits).
+  10. Blind spots among learners carry significant curl (share 0.211, p =
+  <0.001) but no clean rock-paper-scissors loop: 'predictive depth' is not
+  one number, yet the inconsistency is cardinal (strongest in the triangle
+  KT0-KT1-PERIOD) rather than a full cycle.
+  11. Accountability is a shield: against the most hostile sequence
+  possible, the same nine predictors lose 119.2 bits beyond a fair coin
+  when averaged equally (growing as n^0.86), but only 1.6 +- 0.6 bits when
+  weighted by track record (n = 8192; the Bayesian regret scale is 10.7). A
+  single calibrated learner loses 2.5 bits; a single overconfident
+  heuristic 3658.
+  12. Humility dividend: at the stealth point, learning targets win back
+  76% (crowd) and 71% (KT2) of the contradiction they suffer, the committee
+  17%, the fixed heuristic 0%. Generated hypothesis: the share won back
+  measures how fast a learner converts contradiction into doubt.
+  13. Scar migration: over-structure begins at k = 2,3,4,5,5,5,5 for crowds
+  of memory K = 0..6 (peak z falls from 594 to 54). The onset tracks K+2 at
+  first, then stalls: deeper memory mostly dims the scar instead of pushing
+  it out.
+  14. Discovered object: the nemesis of the memory-1 crowd locks into a de
+  Bruijn cycle - the shortest loop containing every 2-bit word exactly once
+  - perfectly balanced for the crowd and perfectly predictable for anyone
+  with one more bit of memory.
+  15. Scars survive noise: with 10% of bits flipped the panel still flags
+  100% of seeds. The crowd's gain stays near its fair-coin level (-7.6 bits
+  at 30% flips vs -8.3 on the intact nemesis).
+
+==============================================================================
+LIMITATIONS (what this program cannot establish)
+==============================================================================
+  - Every result is relative to THIS crowd of 9 simple predictors and THIS
+  panel of observers; other crowds may leave other scars.
+  - Sequences are short (hundreds to thousands of bits). Growth exponents
+  are fitted over 4-6 horizons and cannot separate log n from a small power
+  of n.
+  - The small-tilt law is a second-order expansion checked numerically
+  (H4), not proven; it is expected to fail for strong tilts.
+  - Novelty is claimed for the combination and the measurements, not for
+  the ingredients (Ville/Kelly martingales, KT estimators, HodgeRank,
+  hyperuniformity, de Bruijn sequences). No literature review was
+  performed.
+  - The human-randomness comparison is qualitative; testing it needs real
+  human-generated sequences.
+
+==============================================================================
+REPRODUCIBILITY
+==============================================================================
+  mode = thorough, master seed = 20260927, runtime = 385.5 s, R version 4.6.0 (2026-04-24 ucrt)
+  Every random stream is derived from the master seed by a string hash, so each experiment can be re-run alone.
+  Change CONFIG$master_seed (or set SOE_SEED) to replicate the whole study on independent randomness.
+  Files written to: C:\Users\sanja\OneDrive\Desktop\Scars_Of_Evasion_ISEF\scars_of_evasion_output
+
+==============================================================================
+POTENTIAL EXTENSIONS
+==============================================================================
+  - Replace the crowd with real models (for example small neural sequence
+  models) and ask what their nemeses reveal about their inductive biases.
+  - Feed real human 'random' sequences through the panel and compare their
+  scar spectrogram with nemeses of different crowds.
+  - Derive the humility-dividend share analytically for KT learners and
+  compare it with the measured value.
+  - Search over crowds for the one whose nemesis leaves the faintest scars
+  (the 'hardest crowd to hide from').

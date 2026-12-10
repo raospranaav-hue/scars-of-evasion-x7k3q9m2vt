@@ -1,0 +1,6 @@
+"variant","panel_power","profile_cor","top5_preserved","two_faced","alpha"
+"tie-break -> always 0",1,0.999991739321526,1,TRUE,0.0277881673129663
+"complexity prior",1,0.999744971906445,1,TRUE,0.0167787329573831
+"no warm-up prefix",1,0.999732697421937,1,TRUE,0.0103637803564051
+"long warm-up (256)",1,0.999667173323572,1,TRUE,0.149710253834724
+"learners only (6)",1,0.999978044882424,1,TRUE,0.0105756965102244
